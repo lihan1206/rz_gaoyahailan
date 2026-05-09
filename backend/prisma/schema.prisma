@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  ENGINEER
+}
+
+enum InspectionStatus {
+  NEW
+  DETECTED
+}
+
+enum DefectSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum DefectSource {
+  AUTO
+  MANUAL
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  role         UserRole @default(ENGINEER)
+  createdAt    DateTime @default(now())
+
+  inspections  Inspection[] @relation("UserInspections")
+  defects      Defect[]     @relation("UserDefects")
+}
+
+model Inspection {
+  id               String           @id @default(cuid())
+  cableNo          String
+  location         String?
+  fileNameOriginal String
+  fileType         String
+  filePath         String
+  status           InspectionStatus @default(NEW)
+  uploadedAt       DateTime         @default(now())
+
+  uploadedById     String
+  uploadedBy       User             @relation("UserInspections", fields: [uploadedById], references: [id])
+
+  defects          Defect[]
+
+  @@index([uploadedAt])
+}
+
+model Defect {
+  id           String         @id @default(cuid())
+  inspectionId String
+  inspection   Inspection     @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+
+  type         String
+  severity     DefectSeverity @default(MEDIUM)
+  source       DefectSource   @default(MANUAL)
+
+  x            Float
+  y            Float
+  z            Float
+  note         String?
+
+  createdAt    DateTime       @default(now())
+  createdById  String
+  createdBy    User           @relation("UserDefects", fields: [createdById], references: [id])
+
+  @@index([inspectionId])
+}
+

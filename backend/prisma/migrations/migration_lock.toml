@@ -1,0 +1,3 @@
+# 请勿手动修改。Prisma 用于记录 migrations 的 provider。
+provider = "postgresql"
+
